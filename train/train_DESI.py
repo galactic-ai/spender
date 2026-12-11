@@ -252,6 +252,7 @@ if __name__ == "__main__":
     parser.add_argument("-c", "--consistency", help="add consistency loss", action="store_true")
     parser.add_argument("-C", "--clobber", help="continue training of existing model", action="store_true")
     parser.add_argument('-e', '--emission_mask', help='mask out emission lines while training', action="store_true")
+    parser.add_argument("--speculator", help="use spender's default Speculator activations in the decoder", action="store_true")
     parser.add_argument("-v", "--verbose", help="verbose printing", action="store_true")
     args = parser.parse_args()
 
@@ -298,7 +299,7 @@ if __name__ == "__main__":
                                  wave_rest,
                                  n_latent=args.latents,
                                  n_hidden=n_hidden,
-                                 act=[nn.LeakyReLU()]*(len(n_hidden)+1)
+                                 act=None if args.speculator else [nn.LeakyReLU()]*(len(n_hidden)+1)
                                  )
 
     n_epoch = sum([item['iteration'] for item in train_sequence])

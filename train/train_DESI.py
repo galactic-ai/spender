@@ -118,7 +118,6 @@ def train(model,
 
     accelerator = Accelerator(mixed_precision='fp16')
     model = accelerator.prepare(model)
-    instrument = accelerator.prepare(instrument)
     trainloader = accelerator.prepare(trainloader)
     validloader = accelerator.prepare(validloader)
     optimizer = accelerator.prepare(optimizer)
@@ -177,6 +176,11 @@ def train(model,
                 # weighted combination of the individual losses for backprop
                 loss = fidelity_loss + loss_config.similarity_amp * sim_loss + loss_config.consistency_amp * cons_loss
                 accelerator.backward(loss)
+                # get_losses runs the unwrapped model, so DDP does not average the gradients
+                if accelerator.num_processes > 1:
+                    for p in model_parameters[0]['params']:
+                        if p.grad is not None:
+                            p.grad = accelerator.reduce(p.grad, reduction="mean")
                 # clip gradients: stabilizes training with similarity
                 accelerator.clip_grad_norm_(model_parameters[0]['params'], 1.0)
                 # once per batch
